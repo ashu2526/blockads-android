@@ -25,7 +25,8 @@ jobs:
           "$(go env GOPATH)/bin/govulncheck" -json ./... > ../reports/go-vulnerabilities.json 2> ../reports/go-scan-errors.txt
           status=$?
           echo "$status" > ../reports/go-scan-exit.txt
-          exit "$status"
+          if [ "$status" != 0 ]; then exit "$status"; fi
+          python3 ../tools/luma_go_gate.py ../reports/go-vulnerabilities.json ../reports/go-summary.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -42,11 +43,15 @@ jobs:
           run-id: 47098962201
           github-token: ${{ github.token }}
           path: candidate
+      - uses: android-actions/setup-android@v3
       - name: Prepare emulator and capture tools
         run: |
           mkdir -p reports
           sudo apt-get update
           sudo apt-get install -y tcpdump
+          command -v sdkmanager
+          uname -m
+          ls -l /dev/kvm || true
           sdkmanager "platform-tools" "emulator" "system-images;android-35;google_apis;arm64-v8a"
           echo no | avdmanager create avd -n luma-test -k "system-images;android-35;google_apis;arm64-v8a" --force
       - name: Boot emulator and capture baseline and app launch
