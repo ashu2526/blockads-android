@@ -27,7 +27,9 @@ until runtime tests are completed.
 ## Building
 The `Luma Shield - Android privacy build` GitHub Actions workflow uses a
 source-built Go tunnel and makes a debug-signed ARM64 APK available as a run
-artifact. Debug signatures are not permanent distribution signing keys.
+artifact. A second optimized, R8-minified ARM64 APK uses temporary debug signing.
+Neither APK uses a permanent production signing key; updating across cloud
+runners might require uninstalling a previous experimental installation.
 
 ## Verification
 `python3 tools/luma_privacy_audit.py` checks selected source-level privacy

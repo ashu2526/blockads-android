@@ -56,7 +56,19 @@ jobs:
           path: app/build/outputs/apk/fdroid/debug/*arm64-v8a*.apk
           retention-days: 7
           if-no-files-found: error
-      - name: Audit packaged APK permission summary
+      - name: Compile optimized minified ARM64 test APK
         run: |
-          find app/build/outputs/apk/fdroid/debug -name '*.apk' -ls
+          ./gradlew -Ptunnel.source=local -Pluma.debugSignRelease=true :app:assembleFdroidRelease --stacktrace --max-workers=2
+      - name: Upload optimized experimental APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Luma-Shield-arm64-optimized-EXPERIMENTAL
+          path: app/build/outputs/apk/fdroid/release/*arm64-v8a*.apk
+          retention-days: 7
+          if-no-files-found: error
+      - name: APK size report
+        run: |
+          echo "ARM64 APK sizes:"
+          find app/build/outputs/apk/fdroid -type f -name '*.apk' -printf '%p %s bytes\n'
+          echo "Optimized APK uses an ephemeral development signing key; updates may require uninstalling old test builds."
           echo "Not a runtime network audit; do not treat this APK as privacy-certified."

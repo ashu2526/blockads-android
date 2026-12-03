@@ -128,6 +128,10 @@ android {
             if (useReleaseKeystore) {
                 signingConfig = signingConfigs.getByName("release")
             }
+            // Development-only optimized APK, signed with ephemeral CI debug key.
+            if (providers.gradleProperty("luma.debugSignRelease").orNull == "true") {
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
         debug {
             // Debug build shares standard applicationId for unified testing and deployment
