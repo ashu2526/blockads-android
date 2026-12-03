@@ -1,0 +1,62 @@
+name: Luma Shield - Android privacy build
+
+on:
+  push:
+    branches:
+      - 'luma-shield/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Source privacy guardrails
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enforce privacy configuration
+        run: python3 tools/luma_privacy_audit.py
+
+  build:
+    name: ARM64 Android debug APK - local Go tunnel
+    runs-on: ubuntu-latest
+    needs: audit
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            17
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.11'
+          cache-dependency-path: tunnel/go.sum
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Install gomobile tooling
+        run: |
+          go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.12
+          "$HOME/go/bin/gomobile" init
+          echo "$HOME/go/bin" >> "$GITHUB_PATH"
+      - name: Build source Go networking engine and Android app
+        run: |
+          chmod +x gradlew
+          ./gradlew -Ptunnel.source=local :app:assembleFdroidDebug --stacktrace --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8"
+      - name: Upload experimental ARM64 debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Luma-Shield-arm64-debug-EXPERIMENTAL
+          path: app/build/outputs/apk/fdroid/debug/*arm64-v8a*.apk
+          retention-days: 7
+          if-no-files-found: error
+      - name: Audit packaged APK permission summary
+        run: |
+          find app/build/outputs/apk/fdroid/debug -name '*.apk' -ls
+          echo "Not a runtime network audit; do not treat this APK as privacy-certified."
