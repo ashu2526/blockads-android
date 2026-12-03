@@ -1,0 +1,83 @@
+name: Luma Shield - Dependency and Runtime Lab
+on:
+  push:
+    branches: ['luma-shield/**']
+    paths: ['.github/workflows/luma-runtime-lab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.11'
+          cache-dependency-path: tunnel/go.sum
+      - name: Go vulnerability assessment
+        working-directory: tunnel
+        run: |
+          mkdir -p ../reports
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          set +e
+          "$(go env GOPATH)/bin/govulncheck" -json ./... > ../reports/go-vulnerabilities.json 2> ../reports/go-scan-errors.txt
+          status=$?
+          echo "$status" > ../reports/go-scan-exit.txt
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Luma-Go-vulnerability-evidence
+          path: reports/
+  runtime:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Luma-Shield-arm64-optimized-EXPERIMENTAL
+          run-id: 47098962201
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Prepare emulator and capture tools
+        run: |
+          mkdir -p reports
+          sudo apt-get update
+          sudo apt-get install -y tcpdump
+          sdkmanager "platform-tools" "emulator" "system-images;android-35;google_apis;arm64-v8a"
+          echo no | avdmanager create avd -n luma-test -k "system-images;android-35;google_apis;arm64-v8a" --force
+      - name: Boot emulator and capture baseline and app launch
+        shell: bash
+        run: |
+          set -euo pipefail
+          emulator -avd luma-test -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > reports/emulator.log 2>&1 &
+          timeout 600 adb wait-for-device
+          timeout 600 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done'
+          adb shell input keyevent 82
+          APK=$(find candidate -name '*.apk' -print -quit)
+          test -n "$APK"
+          sha256sum "$APK" > reports/apk-sha256.txt
+          sudo timeout 60 tcpdump -i any -U -w reports/baseline.pcap > reports/baseline-capture.log 2>&1 || test "$?" = 124
+          sudo timeout 150 tcpdump -i any -U -w reports/launch.pcap > reports/launch-capture.log 2>&1 &
+          CAP=$!
+          adb install "$APK" | tee reports/install.txt
+          adb shell monkey -p app.luma.shield -c android.intent.category.LAUNCHER 1 | tee reports/launch.txt
+          sleep 90
+          adb shell pidof app.luma.shield | tee reports/pid.txt
+          test -s reports/pid.txt
+          adb logcat -d -t 3000 > reports/logcat.txt
+          adb shell dumpsys package app.luma.shield > reports/package.txt
+          adb shell uiautomator dump /sdcard/window.xml
+          adb pull /sdcard/window.xml reports/window.xml
+          wait "$CAP" || test "$?" = 124
+          sudo chmod a+r reports/*.pcap
+          tcpdump -nn -r reports/launch.pcap > reports/launch-packets.txt 2>&1
+          echo "Host capture includes unrelated runner and emulator traffic; no app attribution or VPN activation established." > reports/limitations.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Luma-runtime-smoke-evidence
+          path: reports/
