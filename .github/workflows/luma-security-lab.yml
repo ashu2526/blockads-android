@@ -1,0 +1,55 @@
+name: Luma Shield - Security Lab
+on:
+  push:
+    branches: ['luma-shield/**']
+    paths: ['.github/workflows/luma-security-lab.yml','tools/luma_binary_audit.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  binary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Luma-Shield-arm64-optimized-EXPERIMENTAL
+          run-id: 47098962201
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Inspect exact optimized APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          APK=$(find candidate -name '*.apk' -print -quit)
+          test -n "$APK"
+          BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs "$APK" > reports/signature.txt
+          "$BT/aapt" dump badging "$APK" > reports/badging.txt
+          "$BT/aapt" dump xmltree "$APK" AndroidManifest.xml > reports/manifest.txt
+          "$BT/aapt" dump permissions "$APK" > reports/permissions.txt
+          sha256sum "$APK" > reports/sha256.txt
+          python3 tools/luma_binary_audit.py "$APK" reports
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Luma-binary-security-evidence
+          path: reports/
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 84cd56fe8ba84d9355c50da86ed88dc0cda9fb08
+      - run: python3 tools/luma_privacy_audit.py
+      - name: Inventory network endpoints (review required)
+        run: |
+          mkdir -p reports
+          git grep -nE 'https?://|wss?://|DialContext|\.protect\(' -- app/src/main tunnel > reports/network-inventory.txt || test "$?" = 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Luma-network-source-inventory
+          path: reports/
