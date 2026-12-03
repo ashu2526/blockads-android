@@ -46,6 +46,15 @@ locale_dirs=[p for p in (root / "app/src/main/res").glob("values-*") if p.is_dir
 check("No extra phone translations", not locale_dirs)
 check("Luma Shield label", '>Luma Shield</string>' in labels)
 
+import xml.etree.ElementTree as ET
+required_domains = ["root","file","database","sharedpref","external","device_root","device_file","device_database","device_sharedpref"]
+legacy = ET.fromstring(load("app/src/main/res/xml/backup_rules.xml"))
+modern = ET.fromstring(load("app/src/main/res/xml/data_extraction_rules.xml"))
+def excludes_all(node):
+    return node is not None and all(any(e.get("domain")==d and e.get("path")=="." for e in node.findall("exclude")) for d in required_domains)
+check("Legacy backup excludes all app data", excludes_all(legacy))
+check("Cloud backup and device transfer exclude all app data", excludes_all(modern.find("cloud-backup")) and excludes_all(modern.find("device-transfer")))
+
 failed=sum(not ok for _,ok in checks)
 print(f"\n{len(checks)-failed}/{len(checks)} source-level checks passed.")
 print("IMPORTANT: PASS does not establish zero external connections or APK source reproducibility.")

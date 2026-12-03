@@ -41,3 +41,6 @@ on an independent gateway, (4) signed release provenance and malware scan.
 ## Licensing
 This fork preserves the GNU GPL v3.0 terms. Source and corresponding notices
 must accompany distributions as required by GPL-3.0.
+
+## Full-feature policy
+Preserve system-wide VPN filtering, DNS, firewall, HTTPS and cosmetic filtering, embedded browser, proxies, root mode, widgets and optional local logs. HTTPS remains opt-in; do not install the CA until independent security validation. Automatic updates require a future explicit approved-source policy; currently startup downloads remain disabled. Size optimization must not remove filtering capabilities. Backup rules explicitly exclude all app data from cloud backup and device transfer, including the CA private key.
