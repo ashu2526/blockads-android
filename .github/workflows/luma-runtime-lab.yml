@@ -43,17 +43,30 @@ jobs:
           run-id: 47098962201
           github-token: ${{ github.token }}
           path: candidate
-      - uses: android-actions/setup-android@v3
       - name: Prepare emulator and capture tools
         run: |
           mkdir -p reports
           sudo apt-get update
           sudo apt-get install -y tcpdump
-          command -v sdkmanager
-          uname -m
-          ls -l /dev/kvm || true
-          sdkmanager "platform-tools" "emulator" "system-images;android-35;google_apis;arm64-v8a"
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/android-sdk}}"
+          MANAGER=$(find "$SDK/cmdline-tools" -name sdkmanager -type f | head -n 1)
+          test -x "$MANAGER"
+          BIN=$(dirname "$MANAGER")
+          export PATH="$BIN:$SDK/platform-tools:$SDK/emulator:$PATH"
+          echo "$BIN" >> "$GITHUB_PATH"
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK/emulator" >> "$GITHUB_PATH"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          uname -m | tee reports/architecture.txt
+          ls -l /dev/kvm | tee reports/kvm.txt
+          sudo chmod a+rw /dev/kvm
+          set +o pipefail
+          yes | sdkmanager --sdk_root="$SDK" --licenses > reports/licenses.txt
+          set -o pipefail
+          sdkmanager --sdk_root="$SDK" "platform-tools" "emulator" "system-images;android-35;google_apis;arm64-v8a" 2>&1 | tee reports/sdk-install.txt
           echo no | avdmanager create avd -n luma-test -k "system-images;android-35;google_apis;arm64-v8a" --force
+          emulator -accel-check | tee reports/acceleration.txt
       - name: Boot emulator and capture baseline and app launch
         shell: bash
         run: |
