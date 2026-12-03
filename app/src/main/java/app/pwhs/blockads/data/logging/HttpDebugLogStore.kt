@@ -60,7 +60,7 @@ object HttpDebugLogStore {
     private var prefs: android.content.SharedPreferences? = null
     private var saveJob: Job? = null
 
-    private val _isRecording = MutableStateFlow(true)
+    private val _isRecording = MutableStateFlow(false)
     val isRecording: StateFlow<Boolean> = _isRecording.asStateFlow()
 
     private val _entries = MutableStateFlow<List<HttpDebugLogEntry>>(emptyList())
@@ -70,7 +70,7 @@ object HttpDebugLogStore {
         val appCtx = context.applicationContext
         val sp = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs = sp
-        _isRecording.value = sp.getBoolean(KEY_RECORDING, true)
+        _isRecording.value = sp.getBoolean(KEY_RECORDING, false)
         val file = File(appCtx.filesDir, FILE_NAME)
         logFile = file
         scope.launch {

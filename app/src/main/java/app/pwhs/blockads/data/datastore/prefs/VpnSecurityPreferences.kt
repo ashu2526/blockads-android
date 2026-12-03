@@ -149,7 +149,7 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
     }
 
     val recordDnsLogs: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_RECORD_DNS_LOGS] ?: true
+        prefs[KEY_RECORD_DNS_LOGS] ?: false
     }
 
     val logRetentionDays: Flow<Int> = dataStore.data.map { prefs ->
@@ -181,7 +181,7 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
     }
 
     val diagnosticLoggingEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_DIAGNOSTIC_LOGGING_ENABLED] ?: true
+        prefs[KEY_DIAGNOSTIC_LOGGING_ENABLED] ?: false
     }
 
     val hideFromRecents: Flow<Boolean> = dataStore.data.map { prefs ->

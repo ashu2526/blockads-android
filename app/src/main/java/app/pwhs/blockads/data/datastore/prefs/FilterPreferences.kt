@@ -74,7 +74,7 @@ class FilterPreferences(private val dataStore: DataStore<Preferences>) {
     }
 
     val autoUpdateEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_AUTO_UPDATE_ENABLED] ?: true
+        prefs[KEY_AUTO_UPDATE_ENABLED] ?: false
     }
 
     val autoUpdateFrequency: Flow<String> = dataStore.data.map { prefs ->
@@ -102,7 +102,7 @@ class FilterPreferences(private val dataStore: DataStore<Preferences>) {
     }
 
     val filterBuildMode: Flow<String> = dataStore.data.map { prefs ->
-        prefs[KEY_FILTER_BUILD_MODE] ?: BUILD_MODE_ONLINE
+        prefs[KEY_FILTER_BUILD_MODE] ?: BUILD_MODE_LOCAL
     }
 
     suspend fun setFilterBuildMode(mode: String) {
@@ -112,7 +112,7 @@ class FilterPreferences(private val dataStore: DataStore<Preferences>) {
     }
 
     suspend fun getFilterBuildModeSnapshot(): String =
-        dataStore.data.map { it[KEY_FILTER_BUILD_MODE] ?: BUILD_MODE_ONLINE }.first()
+        dataStore.data.map { it[KEY_FILTER_BUILD_MODE] ?: BUILD_MODE_LOCAL }.first()
 
     suspend fun setFilterUrl(url: String) {
         dataStore.edit { prefs ->
@@ -167,7 +167,7 @@ class FilterPreferences(private val dataStore: DataStore<Preferences>) {
     }
 
     val geoIpAutoUpdate: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_GEOIP_AUTO_UPDATE] ?: true
+        prefs[KEY_GEOIP_AUTO_UPDATE] ?: false
     }
 
     suspend fun setGeoIpCustomUrl(url: String) {

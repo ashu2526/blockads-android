@@ -20,12 +20,12 @@ class FileLoggingTree(context: Context) : Timber.DebugTree() {
         private const val PREF_ENABLED = "diagnostic_logging_enabled"
 
         @Volatile
-        var isEnabled: Boolean = true
+        var isEnabled: Boolean = false
             private set
 
         fun isEnabledOnDisk(context: Context): Boolean = runCatching {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getBoolean(PREF_ENABLED, true)
+                .getBoolean(PREF_ENABLED, false)
         }.getOrDefault(true)
 
         fun setEnabled(context: Context, enabled: Boolean) {

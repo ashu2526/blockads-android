@@ -28,7 +28,7 @@
 
     <application
         android:name=".BlockAdsApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -177,7 +177,7 @@
         <!-- Tasker / Automation integration -->
         <receiver
             android:name=".receiver.TaskerReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="app.pwhs.blockads.TASKER_START" />
                 <action android:name="app.pwhs.blockads.TASKER_STOP" />
