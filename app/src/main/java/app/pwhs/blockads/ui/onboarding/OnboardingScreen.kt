@@ -70,7 +70,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pwhs.blockads.R
 import app.pwhs.blockads.ui.component.rememberIsExpandedLayout
 import app.pwhs.blockads.ui.onboarding.component.CompletionStep
-import app.pwhs.blockads.ui.onboarding.component.CrashReportingStep
 import app.pwhs.blockads.ui.onboarding.component.DnsServerStep
 import app.pwhs.blockads.ui.onboarding.component.OnboardingHeroPane
 import app.pwhs.blockads.ui.onboarding.component.OnboardingPageContent
@@ -269,18 +268,8 @@ fun OnboardingScreen(
                             }
                         }
                     )
-                    // Step 6: Crash Reporting Options
-                    5 -> CrashReportingStep(
-                        onOptInChoiceMade = { isOptIn ->
-                            viewModel.setCrashReportingEnabled(isOptIn)
-                            scope.launch {
-                                pagerState.animateScrollToPage(6)
-                            }
-                        },
-                        isTwoPane = isTwoPane
-                    )
-                    // Completion
-                    6 -> CompletionStep(isTwoPane = isTwoPane)
+                    // Completion (no telemetry consent screen: no telemetry library shipped)
+                    5 -> CompletionStep(isTwoPane = isTwoPane)
                 }
             }
         }

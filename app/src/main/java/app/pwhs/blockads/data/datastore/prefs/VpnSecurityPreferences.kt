@@ -176,9 +176,8 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
         prefs[KEY_USE_BUILTIN_HTTPS_RULES] ?: true
     }
 
-    val crashReportingEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_CRASH_REPORTING_ENABLED] ?: false
-    }
+    // No crash reporting SDK is packaged in the Luma build.
+    val crashReportingEnabled: Flow<Boolean> = dataStore.data.map { false }
 
     val diagnosticLoggingEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
         prefs[KEY_DIAGNOSTIC_LOGGING_ENABLED] ?: false
@@ -326,7 +325,7 @@ class VpnSecurityPreferences(private val dataStore: DataStore<Preferences>) {
     }
 
     suspend fun setCrashReportingEnabled(enabled: Boolean) {
-        dataStore.edit { prefs -> prefs[KEY_CRASH_REPORTING_ENABLED] = enabled }
+        // Intentionally a no-op: telemetry cannot be enabled in this distribution.
     }
 
     suspend fun setDiagnosticLoggingEnabled(enabled: Boolean) {

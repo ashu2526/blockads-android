@@ -6,7 +6,6 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.sentry)
     alias(libs.plugins.kover)
 }
 
@@ -63,11 +62,11 @@ android {
     ndkVersion = "26.1.10909125"
 
     defaultConfig {
-        applicationId = "app.pwhs.blockads"
+        applicationId = "app.luma.shield"
         minSdk = 24
         targetSdk = 36
-        versionCode = 71
-        versionName = "7.2.2"
+        versionCode = 1
+        versionName = "0.1.0-dev"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -199,8 +198,8 @@ android {
         abi {
             isEnable = !isBuildingBundle
             reset()
-            include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
-            isUniversalApk = true
+            include("arm64-v8a")
+            isUniversalApk = false
         }
     }
 
@@ -299,7 +298,6 @@ dependencies {
 
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.navigation3.runtime)
-    implementation(libs.sentry.android)
 
     // Google Play In-App Update (store flavor only)
     "storeImplementation"(libs.play.app.update)
@@ -348,18 +346,3 @@ kover {
     }
 }
 
-sentry {
-    // Disable Proguard mapping entirely — prevents sentry-debug-meta.properties
-    // from being generated (contains random UUID that breaks reproducible builds)
-    includeProguardMapping = false
-    includeSourceContext = false
-    autoUploadProguardMapping = false
-    autoUploadSourceContext = false
-
-    // Disable instrumentation that causes manifest/UUID changes
-    tracingInstrumentation { enabled = false }
-    autoInstallation { enabled = false }
-
-    // Disable telemetry and dependency reporting that cause non-deterministic builds
-    includeDependenciesReport = false
-}
